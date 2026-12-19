@@ -11,24 +11,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 8
+      # Current Android command-line tools require Java 17 or newer.
+      - name: Set up JDK 17 for Android SDK tools
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
+          java-version: '17'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
+      - name: Install Android SDK packages
         run: sdkmanager "platforms;android-29" "build-tools;29.0.3"
+
+      # This legacy project uses an older Gradle/Android plugin toolchain.
+      - name: Set up JDK 8 for project build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
 
       - name: Extract project archive
         run: |
           unzip -q Steam-Hours-Android-source.zip -d extracted
           test -f extracted/Steam-Hours/gradlew
 
-      - name: Build APK
+      - name: Build debug APK
         working-directory: extracted/Steam-Hours
         run: |
           chmod +x ./gradlew
