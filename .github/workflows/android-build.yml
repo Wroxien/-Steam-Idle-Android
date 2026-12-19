@@ -1,54 +1,33 @@
 name: Build Steam Hours APK
-
 on:
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      # Android command-line tools require Java 17.
-      - name: Set up JDK 17 for Android SDK tools
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      # Do not install the obsolete SDK package named "tools".
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-29" "build-tools;29.0.3"
-
-      # Gradle 4.10.1 / Android Gradle Plugin 3.3.2 need the older Java runtime.
-      - name: Set up JDK 8 for project build
+      - name: Set up JDK 8
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
-
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 29 SDK
+        run: sdkmanager "platforms;android-29" "build-tools;29.0.3"
       - name: Extract project archive
         run: |
           unzip -q Steam-Hours-Android-source.zip -d extracted
           test -f extracted/Steam-Hours/gradlew
-
       - name: Build debug APK
         working-directory: extracted/Steam-Hours
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Steam-Hours-debug-apk
           path: extracted/Steam-Hours/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
