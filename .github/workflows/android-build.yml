@@ -6,24 +6,37 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Android SDK command-line tools require Java 17 or newer.
+      # sdkmanager on the hosted runner requires Java 17+.
       - name: Set up JDK 17 for Android SDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # Use the SDK already installed on GitHub's Ubuntu runner.
+      # Do not use android-actions/setup-android: it tries to install the
+      # obsolete "tools" package, which causes this project's current failure.
+      - name: Install Android SDK packages
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-29" \
+            "build-tools;29.0.3"
 
-      - name: Install required Android SDK packages
-        run: sdkmanager --install "platform-tools" "platforms;android-29" "build-tools;29.0.3"
-
-      # This legacy project uses Gradle 4.10.1 / Android Gradle Plugin 3.3.2.
+      # Legacy Gradle / Android Gradle Plugin in this source requires Java 8.
       - name: Set up JDK 8 for Gradle build
         uses: actions/setup-java@v4
         with:
