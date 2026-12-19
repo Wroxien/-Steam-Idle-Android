@@ -1,6 +1,8 @@
 name: Build Steam Hours APK
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -8,21 +10,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Android command-line tools require Java 17 or newer.
+      # The Android SDK is preinstalled on GitHub's Ubuntu runner.
+      # Install only packages that still exist; the old "tools" package is obsolete.
       - name: Set up JDK 17 for Android SDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          CMDLINE_TOOLS="$(find "$SDK_ROOT/cmdline-tools" -mindepth 2 -maxdepth 2 -type f -name sdkmanager -printf '%h\n' | head -n 1)"
+          test -n "$CMDLINE_TOOLS"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$CMDLINE_TOOLS" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$CMDLINE_TOOLS/sdkmanager" --licenses
+          "$CMDLINE_TOOLS/sdkmanager" --install "platform-tools" "platforms;android-29" "build-tools;29.0.3"
 
-      - name: Install Android 29 SDK
-        run: sdkmanager "platforms;android-29" "build-tools;29.0.3"
-
-      # This project uses Gradle 4.10.1 / Android Gradle Plugin 3.3.2,
-      # which must run on Java 8 rather than Java 17.
+      # This legacy project uses Gradle 4.10.1 / Android Gradle Plugin 3.3.2.
       - name: Set up JDK 8 for Gradle build
         uses: actions/setup-java@v4
         with:
@@ -46,4 +53,3 @@ jobs:
           name: Steam-Hours-debug-apk
           path: extracted/Steam-Hours/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-
